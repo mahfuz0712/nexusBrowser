@@ -1,0 +1,104 @@
+name: _stage-linux
+
+on:
+  workflow_call:
+    inputs:
+      stage:
+        type: number
+        required: true
+      prev:
+        type: number
+        required: true
+      runner:
+        type: string
+        default: ubuntu-24.04
+      ninja_minutes:
+        type: number
+        default: 220
+    outputs:
+      done:
+        value: ${{ jobs.build.outputs.done }}
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 355
+    outputs:
+      done: ${{ steps.result.outputs.done }}
+    env:
+      NEXUS_WORK: ${{ github.workspace }}/work
+      NINJA_MINUTES: ${{ inputs.ninja_minutes }}
+    steps:
+      - name: Maximize build space
+        if: inputs.runner == 'ubuntu-24.04'
+        uses: easimon/maximize-build-space@v10
+        with:
+          root-reserve-mb: 4096
+          swap-size-mb: 4096
+          remove-dotnet: "true"
+          remove-android: "true"
+          remove-haskell: "true"
+          remove-codeql: "true"
+          remove-docker-images: "true"
+
+      - uses: actions/checkout@v4
+
+      - name: Download previous stage state
+        if: inputs.prev > 0
+        uses: actions/download-artifact@v4
+        with:
+          name: out-state-${{ inputs.prev }}
+          path: ${{ github.workspace }}/state
+
+      - name: Fetch Chromium source and build deps
+        run: bash scripts/setup-source.sh
+
+      - name: Apply Nexus overlay
+        run: bash scripts/apply-overlay.sh
+
+      - name: Restore previous build output
+        if: inputs.prev > 0
+        run: |
+          zstd -d -c "$GITHUB_WORKSPACE/state/out.tar.zst" | tar -C "$NEXUS_WORK/src" -xf -
+          rm -rf "$GITHUB_WORKSPACE/state"
+          df -h
+
+      - name: Build
+        run: bash scripts/build-stage.sh
+
+      - name: Result
+        id: result
+        run: |
+          if [ -f "$NEXUS_WORK/BUILD_DONE" ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Package .deb
+        if: steps.result.outputs.done == 'true'
+        run: bash scripts/package-deb.sh
+
+      - name: Upload .deb
+        if: steps.result.outputs.done == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-browser-deb
+          path: dist/*.deb
+          retention-days: 30
+
+      - name: Save build state for next stage
+        if: steps.result.outputs.done == 'false'
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/state-out"
+          tar -C "$NEXUS_WORK/src" -cf - out/Nexus | zstd -T0 -3 -o "$GITHUB_WORKSPACE/state-out/out.tar.zst"
+          ls -lh "$GITHUB_WORKSPACE/state-out"
+
+      - name: Upload build state
+        if: steps.result.outputs.done == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-state-${{ inputs.stage }}
+          path: state-out/out.tar.zst
+          retention-days: 3
+          compression-level: 0

@@ -1,0 +1,58 @@
+name: Build Nexus (Linux .deb)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner label (ubuntu-24.04 = free; or your larger/self-hosted runner)"
+        default: ubuntu-24.04
+      ninja_minutes:
+        description: "Build minutes per stage"
+        default: "220"
+
+jobs:
+  s1:
+    uses: ./.github/workflows/_stage-linux.yml
+    with: { stage: 1, prev: 0, runner: "${{ inputs.runner }}", ninja_minutes: "${{ fromJSON(inputs.ninja_minutes) }}" }
+
+  s2:
+    needs: s1
+    if: needs.s1.result == 'success' && needs.s1.outputs.done != 'true'
+    uses: ./.github/workflows/_stage-linux.yml
+    with: { stage: 2, prev: 1, runner: "${{ inputs.runner }}", ninja_minutes: "${{ fromJSON(inputs.ninja_minutes) }}" }
+
+  s3:
+    needs: s2
+    if: needs.s2.result == 'success' && needs.s2.outputs.done != 'true'
+    uses: ./.github/workflows/_stage-linux.yml
+    with: { stage: 3, prev: 2, runner: "${{ inputs.runner }}", ninja_minutes: "${{ fromJSON(inputs.ninja_minutes) }}" }
+
+  s4:
+    needs: s3
+    if: needs.s3.result == 'success' && needs.s3.outputs.done != 'true'
+    uses: ./.github/workflows/_stage-linux.yml
+    with: { stage: 4, prev: 3, runner: "${{ inputs.runner }}", ninja_minutes: "${{ fromJSON(inputs.ninja_minutes) }}" }
+
+  s5:
+    needs: s4
+    if: needs.s4.result == 'success' && needs.s4.outputs.done != 'true'
+    uses: ./.github/workflows/_stage-linux.yml
+    with: { stage: 5, prev: 4, runner: "${{ inputs.runner }}", ninja_minutes: "${{ fromJSON(inputs.ninja_minutes) }}" }
+
+  s6:
+    needs: s5
+    if: needs.s5.result == 'success' && needs.s5.outputs.done != 'true'
+    uses: ./.github/workflows/_stage-linux.yml
+    with: { stage: 6, prev: 5, runner: "${{ inputs.runner }}", ninja_minutes: "${{ fromJSON(inputs.ninja_minutes) }}" }
+
+  s7:
+    needs: s6
+    if: needs.s6.result == 'success' && needs.s6.outputs.done != 'true'
+    uses: ./.github/workflows/_stage-linux.yml
+    with: { stage: 7, prev: 6, runner: "${{ inputs.runner }}", ninja_minutes: "${{ fromJSON(inputs.ninja_minutes) }}" }
+
+  s8:
+    needs: s7
+    if: needs.s7.result == 'success' && needs.s7.outputs.done != 'true'
+    uses: ./.github/workflows/_stage-linux.yml
+    with: { stage: 8, prev: 7, runner: "${{ inputs.runner }}", ninja_minutes: "${{ fromJSON(inputs.ninja_minutes) }}" }

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Nexus New Tab",
+  "version": "1.0.0",
+  "description": "Nexus holographic HUD new tab page",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "permissions": ["storage", "favicon"],
+  "host_permissions": ["https://api.github.com/*"]
+}

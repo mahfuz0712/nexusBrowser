@@ -1,0 +1,21 @@
+[Desktop Entry]
+Version=1.0
+Name=Nexus
+GenericName=Web Browser
+Comment=Nexus Browser (Chromium based)
+Exec=/usr/bin/nexus-browser %U
+Terminal=false
+Type=Application
+Icon=nexus-browser
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=/usr/bin/nexus-browser
+
+[Desktop Action new-private-window]
+Name=New Incognito Window
+Exec=/usr/bin/nexus-browser --incognito
